@@ -69,7 +69,8 @@ async function buscarTodos<T>(endpoint: string): Promise<T[]> {
 
   while (proxima) {
     if (++paginas > 100) throw new Error('A consulta ultrapassou o limite de páginas.');
-    const resposta = await fetch(proxima, { cache: 'no-store' });
+    const urlAtual: string = proxima;
+    const resposta: Response = await fetch(urlAtual, { cache: 'no-store' });
     if (!resposta.ok) throw new Error(`Erro HTTP ${resposta.status} ao consultar ${endpoint}`);
     const dados: ListaAPI<T> = await resposta.json();
     if (Array.isArray(dados)) {
@@ -78,7 +79,7 @@ async function buscarTodos<T>(endpoint: string): Promise<T[]> {
     }
     if (!Array.isArray(dados.results)) throw new Error('Formato inesperado da API.');
     itens.push(...dados.results);
-    proxima = dados.next ? new URL(dados.next, proxima).toString() : null;
+    proxima = dados.next ? new URL(dados.next, urlAtual).toString() : null;
   }
   return itens;
 }
