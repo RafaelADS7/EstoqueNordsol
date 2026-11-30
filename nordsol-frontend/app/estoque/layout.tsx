@@ -19,6 +19,7 @@ export default function EstoqueLayout({
     { nome: 'Entrada de Produtos', rota: '/estoque/entrada' },
     { nome: 'Saída de Produtos', rota: '/estoque/saida' },
     { nome: 'Kits Cadastrados', rota: '/estoque/kits' },
+    { nome: 'Resultados', rota: '/estoque/resultados' },
   ];
 
   return (
