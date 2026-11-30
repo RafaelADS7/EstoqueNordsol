@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-const API = `${(process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')}/api`;
+const API = `${(process.env.NEXT_PUBLIC_API_URL || 'https://estoquenordsol.onrender.com').replace(/\/$/, '')}/api`;
 
 type ID = number | string;
 interface Produto { id: ID; nome: string; preco_custo: number | string; }
@@ -59,7 +59,6 @@ export default function SaidaProdutos() {
   const [itensSaida, setItensSaida] = useState<ItemPendente[]>([]);
   const [osSelecionada, setOsSelecionada] = useState('');
   const [criarNovaOS, setCriarNovaOS] = useState(false);
-  const [novaOsNumero, setNovaOsNumero] = useState('');
   const [novaOsCliente, setNovaOsCliente] = useState('');
   const [novaOsTecnico, setNovaOsTecnico] = useState('');
   const [novaOsCidade, setNovaOsCidade] = useState('');
@@ -113,7 +112,7 @@ export default function SaidaProdutos() {
 
   const limparFormulario = () => {
     setItensSaida([]); setOsSelecionada(''); setCriarNovaOS(false);
-    setNovaOsNumero(''); setNovaOsCliente(''); setNovaOsTecnico('');
+    setNovaOsCliente(''); setNovaOsTecnico('');
     setNovaOsCidade(''); setNovaOsKwh(''); setObservacao('');
     setProdutoSelecionado(''); setQuantidade(''); setKitSelecionado(''); setQuantidadeKit('');
   };
@@ -129,7 +128,6 @@ export default function SaidaProdutos() {
       const os = listaOS.find(o => String(o.id) === osSelecionada);
       if (!os || os.status !== 'PENDENTE') return alert('Só é possível incluir itens em uma O.S. pendente.');
     }
-    if (criarNovaOS && !novaOsNumero.trim()) return alert('Informe o número da nova O.S.');
     setSalvando(true);
     let osId: ID | null = criarNovaOS ? null : osSelecionada;
     let enviados = 0;
@@ -137,7 +135,7 @@ export default function SaidaProdutos() {
       if (criarNovaOS) {
         // O serializer informado não expõe cidade, kwh nem observação; não os enviamos.
         const nova = await requisitar<OrdemServico>('/ordens-servico/', corpoJSON({
-          numero_os: novaOsNumero.trim(), cliente: novaOsCliente.trim() || 'Não informado',
+          cliente: novaOsCliente.trim() || 'Não informado',
           tecnico_responsavel: novaOsTecnico.trim() || 'Não Atribuído',
           status: 'PENDENTE', data_programada: hojeLocal(),
         }));
@@ -229,7 +227,7 @@ export default function SaidaProdutos() {
             <div className="rounded bg-blue-50 p-4">
               <div className="mb-3 flex justify-between gap-3"><strong>Vincular a uma Ordem de Serviço</strong><button className="text-sm text-blue-700" onClick={() => setCriarNovaOS(v => !v)}>{criarNovaOS ? 'Selecionar existente' : '+ Cadastrar nova O.S.'}</button></div>
               {criarNovaOS ? <div className="grid gap-2 sm:grid-cols-2">
-                <input className={campo} placeholder="Número da O.S." value={novaOsNumero} onChange={e => setNovaOsNumero(e.target.value)} />
+                <p className="sm:col-span-2 rounded border border-blue-200 bg-white p-2 text-sm text-blue-800">Número da O.S. gerado automaticamente ao salvar.</p>
                 <input className={campo} placeholder="Cliente" value={novaOsCliente} onChange={e => setNovaOsCliente(e.target.value)} />
                 <input className={campo} placeholder="Técnico responsável" value={novaOsTecnico} onChange={e => setNovaOsTecnico(e.target.value)} />
                 <input className={campo} placeholder="Cidade (não enviada pela API atual)" value={novaOsCidade} onChange={e => setNovaOsCidade(e.target.value)} />
