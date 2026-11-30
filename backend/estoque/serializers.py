@@ -115,11 +115,8 @@ class ItemOSSerializer(serializers.ModelSerializer):
 
 
 class OrdemServicoSerializer(serializers.ModelSerializer):
-    itens = ItemOSSerializer(
-        many=True,
-        read_only=True
-    )
-
+    numero_os = serializers.CharField(read_only=True)
+    itens = ItemOSSerializer(many=True, read_only=True)
     valor_total = serializers.SerializerMethodField()
 
     class Meta:

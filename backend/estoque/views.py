@@ -1,6 +1,7 @@
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from django.db import transaction
+import uuid
 from .models import Categoria, Produto, KitModelo, ItemKit, OrdemServico, ItemOS, Movimentacao
 from .serializers import (
     CategoriaSerializer, ProdutoSerializer, KitModeloSerializer,
@@ -23,9 +24,30 @@ class ItemKitViewSet(viewsets.ModelViewSet):
     queryset = ItemKit.objects.all()
     serializer_class = ItemKitSerializer
 
+
 class OrdemServicoViewSet(viewsets.ModelViewSet):
     queryset = OrdemServico.objects.all()
     serializer_class = OrdemServicoSerializer
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        # Número temporário único durante a criação.
+        temporario = f"TMP-{uuid.uuid4().hex[:15]}"
+
+        # O banco gera o ID automaticamente.
+        ordem = serializer.save(numero_os=temporario)
+
+        # Número definitivo baseado no ID do banco.
+        numero = f"OS-{ordem.id:05d}"
+
+        # Atualiza sem disparar novamente os signals.
+        OrdemServico.objects.filter(pk=ordem.pk).update(
+            numero_os=numero
+        )
+
+        # Atualiza o objeto usado na resposta da API.
+        ordem.numero_os = numero
+
 
 class ItemOSViewSet(viewsets.ModelViewSet):
     queryset = ItemOS.objects.all()
