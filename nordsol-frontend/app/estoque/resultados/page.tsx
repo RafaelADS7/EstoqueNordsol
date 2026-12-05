@@ -18,8 +18,8 @@ type OrdemServico = {
   itens?: ItemOS[];
 };
 
-type Bitola = '4mm' | '6mm' | '6mm 1kV' | '10mm' | '10mm 1kV' | '16mm';
-const COLUNAS: Bitola[] = ['4mm', '6mm', '6mm 1kV', '10mm', '10mm 1kV', '16mm'];
+type Bitola = '4mm' | '6mm' | '6mm 1kV' | '10mm' | '10mm 1kV' | '16mm' | '16mm 1kV';
+const COLUNAS: Bitola[] = ['4mm', '6mm', '6mm 1kV', '10mm', '10mm 1kV', '16mm', '16mm 1kV'];
 
 const dataLocal = (data: Date) =>
   `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
@@ -58,7 +58,7 @@ function identificarCabo(nomeOriginal: string): Bitola | null {
   if (bitola === '4') return '4mm';
   if (bitola === '6') return umKv ? '6mm 1kV' : '6mm';
   if (bitola === '10') return umKv ? '10mm 1kV' : '10mm';
-  return '16mm';
+  return umKv ? '16mm 1kV' : '16mm';
 }
 
 async function buscarTodos<T>(endpoint: string): Promise<T[]> {
@@ -112,6 +112,8 @@ export default function ResultadosPage() {
   useEffect(() => { void carregar(); }, [carregar]);
 
   const fimSemana = useMemo(() => adicionarDias(semana, 4), [semana]);
+  // Sábado e domingo pertencem ao relatório da semana iniciada na segunda anterior.
+  const fimSemanaInclusivo = useMemo(() => adicionarDias(semana, 6), [semana]);
   const produtosPorId = useMemo(() => new Map(produtos.map(p => [String(p.id), p])), [produtos]);
 
   // Uma única classificação de cabos para os relatórios semanal e mensal.
@@ -141,9 +143,9 @@ export default function ResultadosPage() {
 
   const linhas = useMemo(() => {
     const inicio = dataLocal(semana);
-    const fim = dataLocal(fimSemana);
+    const fim = dataLocal(fimSemanaInclusivo);
     return linhasBase.filter(linha => linha.data >= inicio && linha.data <= fim);
-  }, [linhasBase, semana, fimSemana]);
+  }, [linhasBase, semana, fimSemanaInclusivo]);
 
   const linhasMes = useMemo(() => {
     const prefixo = dataLocal(mes).slice(0, 7);
@@ -177,8 +179,9 @@ export default function ResultadosPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Semana (segunda a sexta)</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Semana (segunda a sexta; sábado e domingo incluídos)</p>
           <p className="text-lg font-bold text-[#0a1f3e]">{exibirData(semana)} a {exibirData(fimSemana)}</p>
+          <p className="text-xs text-gray-500">O.S. de sábado ({exibirData(adicionarDias(semana, 5))}) e domingo ({exibirData(fimSemanaInclusivo)}) entram nesta mesma semana.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setSemana(s => adicionarDias(s, -7))}
@@ -203,9 +206,9 @@ export default function ResultadosPage() {
           </thead>
           <tbody>
             {carregando ? (
-              <tr><td colSpan={8} className="p-8 text-center text-gray-500">Carregando relatório...</td></tr>
+              <tr><td colSpan={COLUNAS.length + 2} className="p-8 text-center text-gray-500">Carregando relatório...</td></tr>
             ) : linhas.length === 0 ? (
-              <tr><td colSpan={8} className="p-8 text-center text-gray-500">Nenhuma O.S. com cabos encontrada nesta semana.</td></tr>
+              <tr><td colSpan={COLUNAS.length + 2} className="p-8 text-center text-gray-500">Nenhuma O.S. com cabos encontrada nesta semana.</td></tr>
             ) : linhas.map(linha => (
               <tr key={String(linha.id)} className="border-t border-gray-200 hover:bg-gray-50">
                 <td className="px-3 py-3 font-medium">{linha.cliente}</td>
@@ -269,9 +272,9 @@ export default function ResultadosPage() {
             </thead>
             <tbody>
               {carregando ? (
-                <tr><td colSpan={8} className="p-8 text-center text-gray-500">Carregando balanço...</td></tr>
+                <tr><td colSpan={COLUNAS.length + 2} className="p-8 text-center text-gray-500">Carregando balanço...</td></tr>
               ) : linhasMes.length === 0 ? (
-                <tr><td colSpan={8} className="p-8 text-center text-gray-500">Nenhuma O.S. com cabos encontrada neste mês.</td></tr>
+                <tr><td colSpan={COLUNAS.length + 2} className="p-8 text-center text-gray-500">Nenhuma O.S. com cabos encontrada neste mês.</td></tr>
               ) : linhasMes.map(linha => (
                 <tr key={String(linha.id)} className="border-t border-gray-200 hover:bg-gray-50">
                   <td className="px-3 py-3 font-medium">{linha.cliente}</td>
@@ -296,7 +299,7 @@ export default function ResultadosPage() {
       </section>
 
       <p className="text-xs text-gray-500">
-        Os relatórios semanal e mensal consideram a data programada das O.S. com status Em Rua ou Finalizada e mostra apenas O.S. com cabos reconhecidos.
+        Os relatórios semanal e mensal consideram a data programada das O.S. com status Em Rua ou Finalizada e mostram apenas O.S. com cabos reconhecidos. Sábado e domingo são incluídos na semana anterior (segunda a sexta); o balanço mensal continua considerando a data real da O.S.
         Quantidades são exibidas conforme o cadastro dos itens (preferencialmente em metros).
         O status Finalizada não garante, por si só, que o estoque tenha sido abatido.
       </p>
